@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <title id="Barra_principal">Visor Gráfico — Cooperativa 15 de Septiembre Ltda.</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Bootstrap 5 CSS via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <!-- RemixIcon via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js & jsPDF via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
+
+    <script>
+        try {
+            localStorage.setItem('graficaAbierta', 'true');
+        } catch (err) {
+            console.warn('No se pudo acceder a localStorage:', err);
+        }
+    </script>
+
+    <style>
+        /* Estilos base y respaldo autónomo sin dependencias locales */
+        :root {
+            --coop-primary: #0f172a;
+            --coop-accent: #047857;
+            --coop-accent-soft: #ecfdf5;
+            --coop-bg: #f4f6f9;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--coop-bg);
+            color: #1e293b;
+            overflow-x: hidden;
+            margin: 0;
+            padding-bottom: 3rem;
+        }
+
+        /* Botón fijo lateral derecho para abrir el panel de ajustes */
+        .fixed-buttons {
+            position: fixed;
+            top: 18%;
+            right: 0;
+            z-index: 1040;
+        }
+
+        .fixed-buttons .btn {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.18);
+            padding: 0.55rem 0.75rem;
+        }
+
+        /* Panel deslizable derecho (#myDropdownPanel) */
+        .dropdown-panel {
+            position: fixed;
+            top: 22%;
+            right: -250px;
+            width: 220px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            padding: 14px;
+            box-shadow: -6px 8px 24px rgba(15, 23, 42, 0.16);
+            transition: right 0.28s ease, transform 0.28s ease;
+            z-index: 1050;
+        }
+
+        .dropdown-panel-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        /* Encabezado institucional */
+        .encabezado {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            margin-top: 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .titulos h3 {
+            font-weight: 800;
+            color: var(--coop-primary);
+            margin-bottom: 0.35rem;
+            font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+        }
+
+        .titulos h6 {
+            color: #475569;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-size: clamp(0.85rem, 1.4vw, 1rem);
+        }
+
+        #tituloGrfico {
+            font-weight: 700;
+            color: var(--coop-accent);
+            margin: 1rem auto 0.5rem;
+            padding: 0 1rem;
+            font-size: clamp(1rem, 1.8vw, 1.35rem);
+        }
+
+        /* Contenedor principal del gráfico */
+        .chart-container {
+            position: relative;
+            margin: 0 auto 1.25rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1.25rem;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+            transition: width 0.25s ease, height 0.25s ease, transform 0.25s ease;
+            transform-origin: center top;
+        }
+
+        /* Barra inferior y tabla de filtros/descripción */
+        .footer {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .barra-controles {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .tabla-metadatos {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-top: 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .tabla-metadatos table {
+            margin-bottom: 0;
+        }
+
+        .tabla-metadatos thead th {
+            background-color: #f8fafc;
+            color: #334155;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .tabla-metadatos tbody td {
+            font-size: 0.86rem;
+            vertical-align: middle;
+        }
+
+        /* Notificación no intrusiva (reemplazo de alert()) */
+        #estadoNotificacion {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 1060;
+            max-width: 340px;
+            display: none;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+            border-radius: 10px;
+            font-size: 0.85rem;
+        }
+
+        .dropdown-menu {
+            max-height: 300px;
+            overflow-y: auto;
+            min-width: 240px;
+            font-size: 0.85rem;
+        }
+
+        @media print {
+            .fixed-buttons,
+            #myDropdownPanel,
+            .barra-controles,
+            #estadoNotificacion {
+                display: none !important;
+            }
+            body {
+                background: #ffffff;
+            }
+            .chart-container,
+            .encabezado,
+            .tabla-metadatos {
+                box-shadow: none;
+                border-color: #cbd5e1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Botón flotante derecho para abrir/cerrar el panel de ajustes -->
+    <div class="fixed-buttons">
+        <div class="text-center mt-2">
+            <button type="button" class="btn btn-info text-white btn-sm" onclick="togglePanel()" title="Ajustes de vista">
+                <span class="ri-settings-line"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Panel deslizable derecho (#myDropdownPanel) con controles de zoom, ancho y escala -->
+    <div id="myDropdownPanel" class="dropdown-panel" style="right: -250px;">
+        <div class="dropdown-panel-title">Ajustes de Lienzo</div>
+        <div class="d-flex flex-column">
+            <div class="d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary btn-sm mx-1 flex-fill" onclick="Ampliar()" title="Aumentar altura">
+                    <span class="ri-zoom-in-line"></span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm flex-fill" onclick="Encoger()" title="Reducir altura">
+                    <span class="ri-zoom-out-line"></span>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <button type="button" class="btn btn-secondary btn-sm mx-1 flex-fill" onclick="subirAncho()" title="Ajustar ancho">
+                    <span class="ri-expand-width-line"></span>
+                </button>
+                <button type="button" class="btn btn-info text-white btn-sm flex-fill" onclick="togglePanel()" title="Cerrar panel">
+                    <span class="ri-close-line"></span>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <button type="button" class="btn btn-secondary btn-sm mx-1 flex-fill" onclick="Escalar()" title="Escalar vista">
+                    <span class="ri-expand-diagonal-line"></span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm flex-fill" onclick="NoEscalar()" title="Restablecer escala">
+                    <span class="ri-collapse-diagonal-line"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encabezado con logotipo (localStorage sp_logo + fallback SVG) y títulos del reporte -->
+    <div class="container encabezado py-3 px-4 verbor">
+        <div class="row align-items-center">
+            <div class="col-3 col-sm-2 text-center verbor">
+                <picture>
+                    <img id="imagenLogo" src="" class="img-fluid py-1" alt="Logo Cooperativa 15 de Septiembre" style="max-height: 82px;" />
+                </picture>
+                <!-- Fallback SVG institucional cuando no existe sp_logo en localStorage o falla la carga -->
+                <svg id="logoFallbackSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="96" height="72" class="mx-auto d-none" role="img" aria-label="Escudo Cooperativa 15 de Septiembre">
+                    <rect x="6" y="6" width="108" height="78" rx="12" fill="#047857" />
+                    <rect x="12" y="12" width="96" height="66" rx="8" fill="none" stroke="#a7f3d0" stroke-width="2" />
+                    <polygon points="60,20 26,38 94,38" fill="#ffffff" />
+                    <rect x="32" y="42" width="10" height="24" fill="#d1fae5" />
+                    <rect x="55" y="42" width="10" height="24" fill="#d1fae5" />
+                    <rect x="78" y="42" width="10" height="24" fill="#d1fae5" />
+                    <rect x="24" y="66" width="72" height="5" rx="2" fill="#ffffff" />
+                </svg>
+            </div>
+            <div class="col-9 col-sm-10 verbor">
+                <div class="titulos ps-sm-3 verbor">
+                    <h3 id="titulo1">COOPERATIVA DE AHORRO Y CREDITO 15 DE SEPTIEMBRE LIMITADA</h3>
+                    <h6 id="titulo2">RESUMEN GENERAL CANTIDAD DE COOPERATIVISTAS</h6>
+                    <h6 id="titulo3">Filial: OFICINA PRINCIPAL | Sexo: FEMENINO | Edad: 17-99 | Corte: 27/11/2026 10:13 AM</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Título centrado del gráfico activo -->
+    <div class="col-12 text-center verbor">
+        <h4 id="tituloGrfico">Distribución por Departamento — Total Filial: 13,333</h4>
+    </div>
+
+    <!-- Contenedor principal del gráfico (#contenedor_delChart con #myChart) -->
+    <div id="contenedor_delChart" style="max-width: 95%; width: 95%; height: 68vh; min-height: 360px; max-height: 240vh;"
+        class="verbor chart-container d-flex justify-content-center align-items-center">
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <!-- Barra inferior de controles y tabla de metadatos/filtros -->
+    <div class="footer">
+        <div class="barra-controles">
+            <div class="row g-2 align-items-center">
+                <!-- Botón Generar PDF -->
+                <div class="col-12 col-sm-auto">
+                    <button type="button" class="btn btn-outline-secondary w-100" id="btnGenerarPDF">
+                        Generar PDF <span class="ri-bar-chart-fill ms-1"></span>
+                    </button>
+                </div>
+
+                <!-- Selector de tipo de gráfico -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <select id="tipoGrafico" class="form-select" aria-label="Seleccione un Tipo de Gráfico">
+                        <option value="bar" selected>Graf. Barras</option>
+                        <option value="pie">Graf. Pastel</option>
+                        <option value="line">Graf. Lineas</option>
+                        <option value="doughnut">Graf. Dona</option>
+                        <option value="radar">Graf. Radar</option>
+                        <option value="polarArea">Graf. Polar</option>
+                    </select>
+                </div>
+
+                <!-- Dropdown de Grupo de Datos con elementos/series activables -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div id="Seleccion_DeDatas" class="dropdown">
+                        <button class="btn btn-secondary dropdown-toggle w-100" type="button" id="dropdownMenuButton"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="ri-bar-chart-fill me-1"></span>Selec. Grupo de Datos
+                        </button>
+                        <ul class="dropdown-menu p-2" title="Seleccionar grupo y activar/desactivar categorías" aria-labelledby="dropdownMenuButton" id="dropdownMenu">
+                            <!-- Poblado dinámicamente por JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Selector de Distribución / Vista -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <select class="form-select" id="selec_distribucion" aria-label="Seleccione una Distribución">
+                        <option value="todos" selected>Todos los registros</option>
+                        <option value="top10">Top 10 + Resto</option>
+                        <option value="top15">Top 15 + Resto</option>
+                        <option value="sin_no_definido">Sin NO DEFINIDO</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de dos columnas (#mi_tabla con Descripción y Filtro) -->
+        <div class="table-responsive tabla-metadatos">
+            <table id="mi_tabla" class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th scope="col" style="width: 35%;">Descripción</th>
+                        <th scope="col">Filtro</th>
+                    </tr>
+                </thead>
+                <tbody id="body_tabla">
+                    <!-- Poblado dinámicamente con los filtros y resumen del reporte -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Aviso flotante sin alert() -->
+    <div id="estadoNotificacion" class="alert alert-success py-2 px-3" role="status"></div>
+
+    <!-- Bootstrap Bundle JS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+    <script>
+        // =========================================================================
+        // 1. DATOS DEL REPORTE cc.pdf (COOPERATIVA 15 DE SEPTIEMBRE LIMITADA)
+        // =========================================================================
+        const METADATA_REPORTE = {
+            institucion: 'COOPERATIVA DE AHORRO Y CREDITO 15 DE SEPTIEMBRE LIMITADA',
+            titulo: 'RESUMEN GENERAL CANTIDAD DE COOPERATIVISTAS',
+            fechaHora: '27/11/2026 10:13 AM',
+            filial: 'OFICINA PRINCIPAL',
+            sexo: 'FEMENINO',
+            estadoCivil: 'TODOS',
+            estadoCooperativistas: 'TODOS',
+            zona: 'TODAS',
+            edadEntre: '17-99',
+            usuario: 'DESARROLLO',
+            totalCooperativistas: 13333
+        };
+
+        // Datos agrupados Por Departamento (cc.pdf, pág. 1; incluye ajuste de 76 para cuadrar 13,333)
+        const DATOS_POR_DEPARTAMENTO = [
+            { label: 'FRANCISCO MORAZAN', value: 11839, isNoDefinido: false },
+            { label: 'COMAYAGUA', value: 969, isNoDefinido: false },
+            { label: 'CHOLUTECA', value: 109, isNoDefinido: false },
+            { label: 'EL PARAISO', value: 87, isNoDefinido: false },
+            { label: 'OTROS / AJUSTE REPORTE', value: 76, isNoDefinido: false },
+            { label: 'OLANCHO', value: 59, isNoDefinido: false },
+            { label: 'ATLANTIDA', value: 52, isNoDefinido: false },
+            { label: 'SANTA BARBARA', value: 29, isNoDefinido: false },
+            { label: 'YORO', value: 27, isNoDefinido: false },
+            { label: 'CORTES', value: 25, isNoDefinido: false },
+            { label: 'COPAN', value: 18, isNoDefinido: false },
+            { label: 'INTIBUCA', value: 17, isNoDefinido: false },
+            { label: 'VALLE', value: 7, isNoDefinido: false },
+            { label: 'LEMPIRA', value: 6, isNoDefinido: false },
+            { label: 'COLON', value: 5, isNoDefinido: false },
+            { label: 'LA PAZ', value: 5, isNoDefinido: false },
+            { label: 'ISLAS DE LA BAHIA', value: 1, isNoDefinido: false },
+            { label: 'GRACIAS A DIOS', value: 1, isNoDefinido: false },
+            { label: 'NO DEFINIDO', value: 1, isNoDefinido: true }
+        ];
+
+        // Datos agrupados Por Municipio (cc.pdf, págs. 1-3)
+        const DATOS_POR_MUNICIPIO = [
+            { label: 'DISTRITO CENTRAL', value: 8578, isNoDefinido: false },
+            { label: 'NO DEFINIDO', value: 3464, isNoDefinido: true },
+            { label: 'SAN PEDRO SULA', value: 676, isNoDefinido: false },
+            { label: 'SAN PERO SULA', value: 351, isNoDefinido: false },
+            { label: 'TAULABE', value: 152, isNoDefinido: false },
+            { label: 'COMAYAGUA', value: 89, isNoDefinido: false },
+            { label: 'CHOLUTECA', value: 60, isNoDefinido: false },
+            { label: 'LA PAZ', value: 36, isNoDefinido: false },
+            { label: 'SANTA ANA', value: 35, isNoDefinido: false },
+            { label: 'SIGUATEPEQUE', value: 32, isNoDefinido: false },
+            { label: 'GUALACO', value: 27, isNoDefinido: false },
+            { label: 'VILLA DE SAN ANTONIO', value: 23, isNoDefinido: false },
+            { label: 'DANLI', value: 19, isNoDefinido: false },
+            { label: 'CATACAMAS', value: 16, isNoDefinido: false },
+            { label: 'PUERTO LEMPIRA', value: 15, isNoDefinido: false },
+            { label: 'LEJAMANI', value: 14, isNoDefinido: false },
+            { label: 'SULACO', value: 13, isNoDefinido: false },
+            { label: 'LEPATERIQUE', value: 12, isNoDefinido: false },
+            { label: 'VALLE DE ANGELES', value: 11, isNoDefinido: false },
+            { label: 'AMAPALA', value: 11, isNoDefinido: false },
+            { label: 'JUTICALPA', value: 11, isNoDefinido: false },
+            { label: 'EL PARAISO', value: 10, isNoDefinido: false },
+            { label: 'SANTA CRUZ DE YOJOA', value: 7, isNoDefinido: false },
+            { label: 'SAN ANTONIO DE FLORES', value: 5, isNoDefinido: false },
+            { label: 'SAN ANTONIO', value: 5, isNoDefinido: false },
+            { label: 'CURAREN', value: 5, isNoDefinido: false },
+            { label: 'INTIBUCA', value: 5, isNoDefinido: false },
+            { label: 'TELA', value: 5, isNoDefinido: false },
+            { label: 'SAN IGNACIO', value: 4, isNoDefinido: false },
+            { label: 'LANGUE', value: 4, isNoDefinido: false },
+            { label: 'SAN JOSE DEL POTRERO', value: 4, isNoDefinido: false },
+            { label: 'AHUAS', value: 4, isNoDefinido: false },
+            { label: 'SAN JUAN DE FLORES', value: 4, isNoDefinido: false },
+            { label: 'ALIANZA', value: 3, isNoDefinido: false },
+            { label: 'CANE', value: 3, isNoDefinido: false },
+            { label: 'SABANAGRANDE', value: 3, isNoDefinido: false },
+            { label: 'YUSCARAN', value: 3, isNoDefinido: false },
+            { label: 'SAN JOSE', value: 3, isNoDefinido: false },
+            { label: 'CEDROS', value: 3, isNoDefinido: false },
+            { label: 'EL PROGRESO', value: 3, isNoDefinido: false },
+            { label: 'LA ESPERANZA', value: 2, isNoDefinido: false },
+            { label: 'PATUCA', value: 2, isNoDefinido: false },
+            { label: 'LA VENTA', value: 2, isNoDefinido: false },
+            { label: 'SAN BUENAVENTURA', value: 2, isNoDefinido: false },
+            { label: 'CATACAMAS (2)', value: 2, isNoDefinido: false },
+            { label: 'TRUJILLO', value: 1, isNoDefinido: false },
+            { label: 'CONCORDIA', value: 1, isNoDefinido: false },
+            { label: 'YORITO', value: 1, isNoDefinido: false },
+            { label: 'ARAMECINA', value: 1, isNoDefinido: false },
+            { label: 'LA MASICA', value: 1, isNoDefinido: false },
+            { label: 'SAN MARCOS', value: 1, isNoDefinido: false },
+            { label: 'EL PORVENIR', value: 1, isNoDefinido: false },
+            { label: 'GUALACO (2)', value: 1, isNoDefinido: false },
+            { label: 'CONCEPCION', value: 1, isNoDefinido: false },
+            { label: 'SAN JERONIMO', value: 1, isNoDefinido: false },
+            { label: 'OJOS DE AGUA', value: 1, isNoDefinido: false },
+            { label: 'VILLA SAN FRANCISCO', value: 1, isNoDefinido: false },
+            { label: 'CEGUACA', value: 1, isNoDefinido: false },
+            { label: 'ROATAN', value: 1, isNoDefinido: false },
+            { label: 'TROJES', value: 1, isNoDefinido: false },
+            { label: 'MARAITA', value: 1, isNoDefinido: false },
+            { label: 'MANTO', value: 1, isNoDefinido: false },
+            { label: 'SAN MATIAS', value: 1, isNoDefinido: false },
+            { label: 'SAN FRANCISCO DE CORAY', value: 1, isNoDefinido: false },
+            { label: 'SANTA ROSA DE COPAN', value: 1, isNoDefinido: false },
+            { label: 'SAN JUAN', value: 1, isNoDefinido: false },
+            { label: 'AZACUALPA', value: 1, isNoDefinido: false },
+            { label: 'JUAN FRANCISCO BULNES', value: 1, isNoDefinido: false },
+            { label: 'MOROCELI', value: 1, isNoDefinido: false },
+            { label: 'SAN LUCAS', value: 1, isNoDefinido: false },
+            { label: 'CHINDA', value: 1, isNoDefinido: false },
+            { label: 'GUARIZAMA', value: 1, isNoDefinido: false },
+            { label: 'EL CORPUS', value: 1, isNoDefinido: false },
+            { label: 'AJUTERIQUE', value: 1, isNoDefinido: false },
+            { label: 'YORO', value: 1, isNoDefinido: false },
+            { label: 'SANTA ANA (2)', value: 1, isNoDefinido: false },
+            { label: 'EL TRIUNFO', value: 1, isNoDefinido: false },
+            { label: 'NUEVA ARMENIA', value: 1, isNoDefinido: false },
+            { label: 'LAS LAJAS', value: 1, isNoDefinido: false },
+            { label: 'ALUBAREN', value: 1, isNoDefinido: false },
+            { label: 'GUAJIQUIRO', value: 1, isNoDefinido: false },
+            { label: 'COPAN RUINAS', value: 1, isNoDefinido: false },
+            { label: 'SALAMA', value: 1, isNoDefinido: false },
+            { label: 'OLANCHITO', value: 1, isNoDefinido: false },
+            { label: 'SAN ANTONIO DE ORIENTE', value: 1, isNoDefinido: false },
+            { label: 'SIGUATEPEQUE (2)', value: 1, isNoDefinido: false },
+            { label: 'GOASCORAN', value: 1, isNoDefinido: false },
+            { label: 'ORICA', value: 1, isNoDefinido: false },
+            { label: 'PESPIRE', value: 1, isNoDefinido: false },
+            { label: 'EL ROSARIO', value: 1, isNoDefinido: false },
+            { label: 'DANLI (2)', value: 1, isNoDefinido: false },
+            { label: 'LEPATERIQUE (2)', value: 1, isNoDefinido: false },
+            { label: 'AMAPALA (2)', value: 1, isNoDefinido: false },
+            { label: 'JUTICALPA (2)', value: 1, isNoDefinido: false },
+            { label: 'YAUYUPE', value: 1, isNoDefinido: false },
+            { label: 'BRUS LAGUNA', value: 1, isNoDefinido: false },
+            { label: 'TEUPASENTI', value: 1, isNoDefinido: false },
+            { label: 'GUALCINCE', value: 1, isNoDefinido: false },
+            { label: 'GUAIMACA', value: 1, isNoDefinido: false },
+            { label: 'WAMPUSIRPI', value: 1, isNoDefinido: false },
+            { label: 'SILCA', value: 1, isNoDefinido: false },
+            { label: 'TALANGA', value: 1, isNoDefinido: false },
+            { label: 'LA LIBERTAD', value: 1, isNoDefinido: false },
+            { label: 'SANTA BARBARA', value: 1, isNoDefinido: false },
+            { label: 'ALAUCA', value: 1, isNoDefinido: false },
+            { label: 'LA CEIBA', value: 1, isNoDefinido: false },
+            { label: 'NAMASIGUE', value: 1, isNoDefinido: false },
+            { label: 'NACAOME', value: 1, isNoDefinido: false },
+            { label: 'SAN JOSE DE COMAYAGUA', value: 1, isNoDefinido: false },
+            { label: 'OJOJONA', value: 1, isNoDefinido: false },
+            { label: 'LAS VEGAS', value: 1, isNoDefinido: false },
+            { label: 'SANTA RITA', value: 1, isNoDefinido: false },
+            { label: 'AGUANQUETERIQUE', value: 1, isNoDefinido: false },
+            { label: 'GUAYAPE', value: 1, isNoDefinido: false },
+            { label: 'CHOLOMA', value: 1, isNoDefinido: false },
+            { label: 'CONCEPCION DE MARIA', value: 1, isNoDefinido: false },
+            { label: 'TAMBLA', value: 1, isNoDefinido: false },
+            { label: 'CHOLUTECA (2)', value: 1, isNoDefinido: false },
+            { label: 'HUMUYA', value: 1, isNoDefinido: false },
+            { label: 'SAN ANTONIO DEL NORTE', value: 1, isNoDefinido: false }
+        ];
+
+        // Datos agrupados Por Zona (cc.pdf, págs. 3-4)
+        const DATOS_POR_ZONA = [
+            { label: 'DOMICILIO', value: 5310, isNoDefinido: false },
+            { label: 'MAYOREO', value: 2057, isNoDefinido: false },
+            { label: 'DEPARTAMENTO DE CORTES', value: 927, isNoDefinido: false },
+            { label: 'SAN ISIDRO', value: 753, isNoDefinido: false },
+            { label: 'ALVAREZ', value: 566, isNoDefinido: false },
+            { label: 'AMERICAS', value: 451, isNoDefinido: false },
+            { label: 'INSEP JORNAL', value: 415, isNoDefinido: false },
+            { label: 'ADMINISTRACION', value: 368, isNoDefinido: false },
+            { label: 'TEGUCIGALPA', value: 333, isNoDefinido: false },
+            { label: 'SAN MIGUEL', value: 329, isNoDefinido: false },
+            { label: 'PARTIDO NACIONAL DE HONDURAS', value: 185, isNoDefinido: false },
+            { label: 'SEPTIMA AVENIDA', value: 171, isNoDefinido: false },
+            { label: 'SECRETARIA DE EDUCACION', value: 162, isNoDefinido: false },
+            { label: 'INSEP ACUERDO', value: 146, isNoDefinido: false },
+            { label: 'LA PAZ', value: 138, isNoDefinido: false },
+            { label: 'LA ISLA', value: 134, isNoDefinido: false },
+            { label: 'MALL PREMIER', value: 72, isNoDefinido: false },
+            { label: 'DOLORES', value: 72, isNoDefinido: false },
+            { label: 'INFORMATICA R.N.P.', value: 58, isNoDefinido: false },
+            { label: 'R.N.P. ARCHIVO', value: 53, isNoDefinido: false },
+            { label: 'SECRETARIA DE SALUD', value: 47, isNoDefinido: false },
+            { label: 'COLON', value: 46, isNoDefinido: false },
+            { label: 'GALINDO', value: 43, isNoDefinido: false },
+            { label: 'OFICIALIA R.N.P.', value: 38, isNoDefinido: false },
+            { label: 'EMPLEADOS COOP 15', value: 37, isNoDefinido: false },
+            { label: 'LA PEATONAL', value: 32, isNoDefinido: false },
+            { label: 'SECRETARIA DE DEFENSA', value: 18, isNoDefinido: false },
+            { label: 'R.N.P. MUNICIPIOS', value: 15, isNoDefinido: false },
+            { label: 'COSEMSA', value: 14, isNoDefinido: false },
+            { label: 'MAMACHEPA', value: 11, isNoDefinido: false },
+            { label: 'S.P.S.', value: 11, isNoDefinido: false },
+            { label: 'LAGO DE YOJOA', value: 10, isNoDefinido: false },
+            { label: 'INSTITUTO DE CONSERVACION FORESTAL (ICF)', value: 7, isNoDefinido: false },
+            { label: 'AERONAUTICA CIVIL', value: 5, isNoDefinido: false },
+            { label: 'PROMDECA', value: 5, isNoDefinido: false },
+            { label: 'SECRETARIA DE R.N.P.', value: 5, isNoDefinido: false },
+            { label: 'CENTRAL DE ABASTO', value: 5, isNoDefinido: false },
+            { label: 'NO DEFINIDO', value: 4, isNoDefinido: true },
+            { label: 'FARMACIA UNIVERSAL', value: 4, isNoDefinido: false },
+            { label: 'EMPRESA NACIONAL DE ARTES GRAFICAS (ENAG)', value: 3, isNoDefinido: false },
+            { label: 'BIRCASA', value: 3, isNoDefinido: false },
+            { label: 'RED TECNOLOGICA', value: 2, isNoDefinido: false },
+            { label: 'DIRECTIVO', value: 2, isNoDefinido: false },
+            { label: '13/14 SALARIO', value: 2, isNoDefinido: false },
+            { label: 'SAN JOSE DE COMAYAGUA', value: 1, isNoDefinido: false },
+            { label: 'SEGURIDAD ELECTRONICA PRIVADA SEP', value: 1, isNoDefinido: false },
+            { label: 'HOSPITAL MARIO CATARINO RIVAS', value: 1, isNoDefinido: false },
+            { label: 'INSTITUTO NACIONAL AGRARIO', value: 1, isNoDefinido: false },
+            { label: 'INSTITUTO SILVER HILL SCHOOL, S. DE R.L.', value: 1, isNoDefinido: false },
+            { label: 'MERCADO DANDI', value: 1, isNoDefinido: false },
+            { label: 'MERCADO CENTRAL', value: 1, isNoDefinido: false },
+            { label: 'DECIMOTERCER MES', value: 1, isNoDefinido: false }
+        ];
+
+        const GRUPOS_DATOS = {
+            departamento: {
+                titulo: 'Por Departamento',
+                items: DATOS_POR_DEPARTAMENTO
+            },
+            municipio: {
+                titulo: 'Por Municipio',
+                items: DATOS_POR_MUNICIPIO
+            },
+            zona: {
+                titulo: 'Por Zona',
+                items: DATOS_POR_ZONA
+            }
+        };
+
+        // =========================================================================
+        // 2. ESTADO DEL VISOR Y CONFIGURACIÓN DE LOGO
+        // =========================================================================
+        const estadoVisor = {
+            grupoActual: 'departamento',
+            tipoGrafico: 'bar',
+            distribucion: 'todos',
+            // Guarda qué etiquetas están activas por grupo (por defecto todas activas)
+            activosPorGrupo: {
+                departamento: new Set(DATOS_POR_DEPARTAMENTO.map(d => d.label)),
+                municipio: new Set(DATOS_POR_MUNICIPIO.map(d => d.label)),
+                zona: new Set(DATOS_POR_ZONA.map(d => d.label))
+            },
+            alturaVh: 68,
+            anchoPct: 95,
+            escala: 1
+        };
+
+        let chartInstance = null;
+
+        function mostrarAviso(mensaje, tipo = 'success') {
+            const box = document.getElementById('estadoNotificacion');
+            box.className = `alert alert-${tipo} py-2 px-3`;
+            box.textContent = mensaje;
+            box.style.display = 'block';
+            clearTimeout(window._avisoTimer);
+            window._avisoTimer = setTimeout(() => {
+                box.style.display = 'none';
+            }, 3400);
+        }
+
+        function configurarLogo() {
+            const imgEl = document.getElementById('imagenLogo');
+            const svgEl = document.getElementById('logoFallbackSvg');
+            let customLogo = null;
+
+            try {
+                customLogo = localStorage.getItem('sp_logo');
+            } catch (e) {
+                customLogo = null;
+            }
+
+            const activarFallback = () => {
+                imgEl.classList.add('d-none');
+                svgEl.classList.remove('d-none');
+            };
+
+            imgEl.onerror = activarFallback;
+
+            if (customLogo && customLogo.trim().length > 5) {
+                imgEl.src = customLogo;
+                imgEl.classList.remove('d-none');
+                svgEl.classList.add('d-none');
+            } else {
+                activarFallback();
+            }
+        }
+
+        // =========================================================================
+        // 3. CONTROLES DEL PANEL DESLIZABLE DERECHO (#myDropdownPanel)
+        // =========================================================================
+        function togglePanel() {
+            const panel = document.getElementById('myDropdownPanel');
+            const isClosed = panel.style.right === '-250px' || panel.style.right === '';
+            panel.style.right = isClosed ? '0px' : '-250px';
+        }
+
+        function Ampliar() {
+            estadoVisor.alturaVh = Math.min(180, estadoVisor.alturaVh + 12);
+            aplicarDimensionesContenedor();
+        }
+
+        function Encoger() {
+            estadoVisor.alturaVh = Math.max(42, estadoVisor.alturaVh - 12);
+            aplicarDimensionesContenedor();
+        }
+
+        function subirAncho() {
+            estadoVisor.anchoPct = estadoVisor.anchoPct >= 100 ? 75 : Math.min(100, estadoVisor.anchoPct + 5);
+            aplicarDimensionesContenedor();
+        }
+
+        function Escalar() {
+            estadoVisor.escala = Math.min(1.15, Number((estadoVisor.escala + 0.05).toFixed(2)));
+            aplicarDimensionesContenedor();
+        }
+
+        function NoEscalar() {
+            estadoVisor.escala = 1;
+            estadoVisor.alturaVh = 68;
+            estadoVisor.anchoPct = 95;
+            aplicarDimensionesContenedor();
+        }
+
+        function aplicarDimensionesContenedor() {
+            const cont = document.getElementById('contenedor_delChart');
+            cont.style.width = `${estadoVisor.anchoPct}%`;
+            cont.style.maxWidth = `${estadoVisor.anchoPct}%`;
+            cont.style.height = `${estadoVisor.alturaVh}vh`;
+            cont.style.transform = `scale(${estadoVisor.escala})`;
+            if (chartInstance) {
+                chartInstance.resize();
+            }
+        }
+
+        // =========================================================================
+        // 4. DROPDOWN DE GRUPO DE DATOS CON ITEMS/SERIES TOGGLEABLES
+        // =========================================================================
+        function renderDropdownGrupoDatos() {
+            const menu = document.getElementById('dropdownMenu');
+            menu.innerHTML = '';
+
+            // Sección de cambio de grupo principal
+            const headerGrupos = document.createElement('li');
+            headerGrupos.className = 'dropdown-header fw-bold text-uppercase small text-secondary';
+            headerGrupos.textContent = 'Grupo de Datos';
+            menu.appendChild(headerGrupos);
+
+            Object.entries(GRUPOS_DATOS).forEach(([key, info]) => {
+                const li = document.createElement('li');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `dropdown-item d-flex justify-content-between align-items-center ${estadoVisor.grupoActual === key ? 'active fw-semibold' : ''}`;
+                btn.innerHTML = `<span>${info.titulo}</span><span class="badge bg-light text-dark ms-2">${info.items.length}</span>`;
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    estadoVisor.grupoActual = key;
+                    renderDropdownGrupoDatos();
+                    renderGrafico();
+                    renderTablaMetadatos();
+                });
+                li.appendChild(btn);
+                menu.appendChild(li);
+            });
+
+            // Divisor y acciones rápidas para elementos activos
+            const divider = document.createElement('li');
+            divider.innerHTML = '<hr class="dropdown-divider">';
+            menu.appendChild(divider);
+
+            const accionesLi = document.createElement('li');
+            accionesLi.className = 'px-2 py-1 d-flex justify-content-between gap-1';
+            accionesLi.innerHTML = `
+                <button type="button" id="btnActivarTodos" class="btn btn-outline-success btn-sm py-0 px-2" style="font-size:0.75rem;">Todos</button>
+                <button type="button" id="btnLimpiarTodos" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;">Ninguno</button>
+            `;
+            menu.appendChild(accionesLi);
+
+            const subHeader = document.createElement('li');
+            subHeader.className = 'dropdown-header fw-bold text-uppercase small text-secondary mt-1';
+            subHeader.textContent = 'Elementos / Categorías';
+            menu.appendChild(subHeader);
+
+            const grupoActualObj = GRUPOS_DATOS[estadoVisor.grupoActual];
+            const setActivos = estadoVisor.activosPorGrupo[estadoVisor.grupoActual];
+
+            grupoActualObj.items.forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'px-2 py-1';
+                const checked = setActivos.has(item.label) ? 'checked' : '';
+                const safeId = `chk_${estadoVisor.grupoActual}_${item.label.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+                li.innerHTML = `
+                    <div class="form-check m-0">
+                        <input class="form-check-input item-toggle-chk" type="checkbox" id="${safeId}" data-label="${item.label}" ${checked}>
+                        <label class="form-check-label d-flex justify-content-between w-100" for="${safeId}" style="cursor:pointer;">
+                            <span class="text-truncate me-2">${item.label}</span>
+                            <span class="text-muted fw-semibold">${item.value.toLocaleString('es-HN')}</span>
+                        </label>
+                    </div>
+                `;
+                li.addEventListener('click', (e) => e.stopPropagation());
+                menu.appendChild(li);
+            });
+
+            // Listeners internos del menú
+            document.getElementById('btnActivarTodos').addEventListener('click', (e) => {
+                e.stopPropagation();
+                estadoVisor.activosPorGrupo[estadoVisor.grupoActual] = new Set(grupoActualObj.items.map(i => i.label));
+                renderDropdownGrupoDatos();
+                renderGrafico();
+                renderTablaMetadatos();
+            });
+
+            document.getElementById('btnLimpiarTodos').addEventListener('click', (e) => {
+                e.stopPropagation();
+                estadoVisor.activosPorGrupo[estadoVisor.grupoActual].clear();
+                renderDropdownGrupoDatos();
+                renderGrafico();
+                renderTablaMetadatos();
+            });
+
+            menu.querySelectorAll('.item-toggle-chk').forEach((chk) => {
+                chk.addEventListener('change', (e) => {
+                    const lbl = e.target.dataset.label;
+                    if (e.target.checked) {
+                        setActivos.add(lbl);
+                    } else {
+                        setActivos.delete(lbl);
+                    }
+                    renderGrafico();
+                    renderTablaMetadatos();
+                });
+            });
+        }
+
+        // =========================================================================
+        // 5. CÁLCULO DE DISTRIBUCIÓN Y RENDERIZADO DE CHART.JS
+        // =========================================================================
+        function obtenerRegistrosFiltrados() {
+            const grupoObj = GRUPOS_DATOS[estadoVisor.grupoActual];
+            const setActivos = estadoVisor.activosPorGrupo[estadoVisor.grupoActual];
+
+            let items = grupoObj.items.filter(item => setActivos.has(item.label));
+
+            if (estadoVisor.distribucion === 'sin_no_definido') {
+                items = items.filter(item => !item.isNoDefinido);
+            }
+
+            if (estadoVisor.distribucion === 'top10' || estadoVisor.distribucion === 'top15') {
+                const limite = estadoVisor.distribucion === 'top10' ? 10 : 15;
+                if (items.length > limite) {
+                    const principales = items.slice(0, limite);
+                    const resto = items.slice(limite);
+                    const sumaResto = resto.reduce((acc, cur) => acc + cur.value, 0);
+                    items = [
+                        ...principales,
+                        { label: `RESTO (${resto.length} categorías)`, value: sumaResto, isNoDefinido: false }
+                    ];
+                }
+            }
+
+            return items;
+        }
+
+        function generarPaleta(items, tipo) {
+            const baseColors = [
+                '#047857', '#0f766e', '#1e293b', '#0284c7', '#0d9488',
+                '#475569', '#059669', '#2563eb', '#64748b', '#15803d',
+                '#0369a1', '#334155', '#10b981', '#6366f1', '#94a3b8'
+            ];
+
+            return items.map((item, idx) => {
+                if (item.isNoDefinido) {
+                    return '#d97706'; // Ámbar para NO DEFINIDO
+                }
+                if (tipo === 'line') {
+                    return '#047857';
+                }
+                return baseColors[idx % baseColors.length];
+            });
+        }
+
+        function renderGrafico() {
+            const canvas = document.getElementById('myChart');
+            const ctx = canvas.getContext('2d');
+            const registros = obtenerRegistrosFiltrados();
+            const grupoNombre = GRUPOS_DATOS[estadoVisor.grupoActual].titulo;
+            const tipo = estadoVisor.tipoGrafico;
+
+            const sumaVisible = registros.reduce((acc, r) => acc + r.value, 0);
+            document.getElementById('tituloGrfico').textContent =
+                `${grupoNombre} — Suma visible: ${sumaVisible.toLocaleString('es-HN')} (Total filial: ${METADATA_REPORTE.totalCooperativistas.toLocaleString('es-HN')})`;
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const labels = registros.map(r => r.label);
+            const values = registros.map(r => r.value);
+            const colors = generarPaleta(registros, tipo);
+
+            const esCircularOPolar = ['pie', 'doughnut', 'polarArea'].includes(tipo);
+            const esRadar = tipo === 'radar';
+
+            const options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: esCircularOPolar || esRadar || labels.length <= 12,
+                        position: esCircularOPolar ? 'right' : 'top',
+                        labels: {
+                            font: { family: 'Inter', size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => {
+                                const val = Number(context.parsed.y ?? context.parsed.r ?? context.parsed ?? 0);
+                                const pct = ((val / METADATA_REPORTE.totalCooperativistas) * 100).toFixed(2);
+                                return ` ${context.label}: ${val.toLocaleString('es-HN')} (${pct}% del total)`;
+                            }
+                        }
+                    }
+                }
+            };
+
+            if (!esCircularOPolar && !esRadar) {
+                options.scales = {
+                    x: {
+                        ticks: {
+                            font: { family: 'Inter', size: 10 },
+                            maxRotation: 45,
+                            minRotation: 0
+                        },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: { family: 'Inter', size: 11 },
+                            callback: (v) => Number(v).toLocaleString('es-HN')
+                        },
+                        grid: { color: '#f1f5f9' }
+                    }
+                };
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: tipo,
+                data: {
+                    labels,
+                    datasets: [{
+                        label: `Cooperativistas (${grupoNombre})`,
+                        data: values,
+                        backgroundColor: tipo === 'line' ? 'rgba(4, 120, 87, 0.14)' : colors,
+                        borderColor: tipo === 'line' ? '#047857' : colors,
+                        borderWidth: tipo === 'line' ? 2.5 : 1,
+                        fill: tipo === 'line',
+                        tension: 0.25,
+                        pointRadius: tipo === 'line' ? 3 : undefined
+                    }]
+                },
+                options
+            });
+        }
+
+        // =========================================================================
+        // 6. TABLA DE METADATOS Y FILTROS (#mi_tabla)
+        // =========================================================================
+        function renderTablaMetadatos() {
+            const tbody = document.getElementById('body_tabla');
+            const grupoNombre = GRUPOS_DATOS[estadoVisor.grupoActual].titulo;
+            const registros = obtenerRegistrosFiltrados();
+            const sumaVisible = registros.reduce((acc, r) => acc + r.value, 0);
+
+            const filas = [
+                { descripcion: 'Cooperativa', filtro: METADATA_REPORTE.institucion },
+                { descripcion: 'Reporte', filtro: METADATA_REPORTE.titulo },
+                { descripcion: 'Fecha / Hora de Impresión', filtro: METADATA_REPORTE.fechaHora },
+                { descripcion: 'Usuario', filtro: METADATA_REPORTE.usuario },
+                { descripcion: 'Filial', filtro: METADATA_REPORTE.filial },
+                { descripcion: 'Sexo', filtro: METADATA_REPORTE.sexo },
+                { descripcion: 'Edad entre', filtro: METADATA_REPORTE.edadEntre },
+                { descripcion: 'Estado Civil', filtro: METADATA_REPORTE.estadoCivil },
+                { descripcion: 'Estado Cooperativistas', filtro: METADATA_REPORTE.estadoCooperativistas },
+                { descripcion: 'Zona (Parámetro general)', filtro: METADATA_REPORTE.zona },
+                { descripcion: 'Grupo de Datos Activo', filtro: `${grupoNombre} (${registros.length} categorías visibles — ${sumaVisible.toLocaleString('es-HN')} cooperativistas)` },
+                { descripcion: 'Total General Filial', filtro: `${METADATA_REPORTE.totalCooperativistas.toLocaleString('es-HN')} cooperativistas` }
+            ];
+
+            tbody.innerHTML = filas.map(f => `
+                <tr>
+                    <td class="fw-semibold text-secondary">${f.descripcion}</td>
+                    <td>${f.filtro}</td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 7. GENERACIÓN DE PDF CON JSPDF + RESPALDO DE IMPRESIÓN
+        // =========================================================================
+        function generarReportePDF() {
+            try {
+                const canvas = document.getElementById('myChart');
+                if (!canvas) {
+                    mostrarAviso('No se encontró el lienzo del gráfico.', 'warning');
+                    return;
+                }
+
+                const chartImgData = canvas.toDataURL('image/png', 1.0);
+                const jsPDFConstructor = window.jspdf && window.jspdf.jsPDF;
+
+                if (jsPDFConstructor) {
+                    const doc = new jsPDFConstructor({
+                        orientation: 'landscape',
+                        unit: 'pt',
+                        format: 'letter'
+                    });
+
+                    doc.setFontSize(13);
+                    doc.setTextColor(15, 23, 42);
+                    doc.text(METADATA_REPORTE.institucion, 40, 38);
+
+                    doc.setFontSize(10);
+                    doc.setTextColor(71, 85, 105);
+                    doc.text(
+                        `${METADATA_REPORTE.titulo} | Filial: ${METADATA_REPORTE.filial} | Sexo: ${METADATA_REPORTE.sexo} | Edad: ${METADATA_REPORTE.edadEntre} | Corte: ${METADATA_REPORTE.fechaHora}`,
+                        40,
+                        56
+                    );
+
+                    const tituloGraf = document.getElementById('tituloGrfico').textContent;
+                    doc.setFontSize(11);
+                    doc.setTextColor(4, 120, 87);
+                    doc.text(tituloGraf, 40, 76);
+
+                    // Insertar imagen del gráfico ajustada a la página horizontal
+                    doc.addImage(chartImgData, 'PNG', 40, 90, 710, 390);
+
+                    doc.save('reporte_cooperativa_15_septiembre.pdf');
+                    mostrarAviso('PDF generado y descargado correctamente.', 'success');
+                } else {
+                    window.print();
+                    mostrarAviso('Abriendo vista de impresión para exportar a PDF.', 'info');
+                }
+            } catch (error) {
+                console.error('Error al generar PDF:', error);
+                window.print();
+                mostrarAviso('Se abrió la vista de impresión como respaldo.', 'warning');
+            }
+        }
+
+        // =========================================================================
+        // 8. INICIALIZACIÓN Y EVENTOS
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            configurarLogo();
+            renderDropdownGrupoDatos();
+            renderGrafico();
+            renderTablaMetadatos();
+
+            document.getElementById('tipoGrafico').addEventListener('change', (e) => {
+                estadoVisor.tipoGrafico = e.target.value;
+                renderGrafico();
+            });
+
+            document.getElementById('selec_distribucion').addEventListener('change', (e) => {
+                estadoVisor.distribucion = e.target.value;
+                renderGrafico();
+                renderTablaMetadatos();
+            });
+
+            document.getElementById('btnGenerarPDF').addEventListener('click', generarReportePDF);
+        });
+
+        window.addEventListener('beforeunload', () => {
+            try {
+                localStorage.removeItem('graficaAbierta');
+            } catch (e) {
+                // Ignorar restricciones de almacenamiento al descargar
+            }
+        });
+    </script>
+</body>
+
+</html>

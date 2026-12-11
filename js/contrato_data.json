@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "titulo1": "COOPERATIVA  DE AHORRO Y CREDITO 15 DE SEPTIEMBRE LIMITADA",
+    "titulo2": "BARRIO CONCEPCION, 5TA. AVENIDA, ENTRE 8 Y 9 CALLE, N. 809.",
+    "titulo3": "COMAYAGUELA M.D.C, TEL/FAX 2222-4580, TEL. 2238-1893, 2220-4723, 2220-4724.",
+    "logoUrl": ""
+  },
+  "filtros": [
+    { "descripcion": "Saldos a la Fecha", "valor": "30/06/2023" },
+    { "descripcion": "Tipo Composicion", "valor": "Por Destino" }
+  ],
+  "configuracion": {
+    "tipoGraficoInicial": "pie",
+    "orientacion": "vertical",
+    "agruparColaDespuesDe": 0,
+    "etiquetaCola": "Otros"
+  },
+  "distribuciones": [
+    {
+      "id": "cantidad",
+      "nombre": "Por Cantidad",
+      "tituloGrafico": "COMPOSICION CARTERA DE CREDITO - POR DESTINO (CANTIDAD)",
+      "labels": [
+        "CONSUMO", "13 / 14 SALARIO", "VIVIENDA", "DECIMOTERCER MES",
+        "BONIFICACION VACACIONAL", "PESCADITO-15", "COMERCIO", "CONSOL-15",
+        "MIPYME-15", "60/15", "MORAZANITO-15", "CREDIFEC-15", "SALUD"
+      ],
+      "datasets": [
+        {
+          "label": "Cantidad",
+          "data": [1080, 208, 179, 124, 96, 88, 80, 79, 64, 16, 9, 2, 1]
+        }
+      ]
+    },
+    {
+      "id": "monto",
+      "nombre": "Por Monto",
+      "tituloGrafico": "COMPOSICION CARTERA DE CREDITO - POR DESTINO (MONTO)",
+      "labels": [
+        "CONSUMO", "13 / 14 SALARIO", "VIVIENDA", "DECIMOTERCER MES",
+        "BONIFICACION VACACIONAL", "PESCADITO-15", "COMERCIO", "CONSOL-15",
+        "MIPYME-15", "60/15", "MORAZANITO-15", "CREDIFEC-15", "SALUD"
+      ],
+      "datasets": [
+        {
+          "label": "Monto",
+          "data": [
+            94861526.3311, 3548356.2410, 127334783.4700, 2189122.2500,
+            1852562.9253, 647597.9700, 12669935.8890, 25009826.0900,
+            8350467.9400, 851434.5200, 25467.0900, 2872149.7600, 18254.1320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "porcentaje",
+      "nombre": "Por Porcentaje (%)",
+      "tituloGrafico": "COMPOSICION CARTERA DE CREDITO - POR DESTINO (%)",
+      "labels": [
+        "CONSUMO", "13 / 14 SALARIO", "VIVIENDA", "DECIMOTERCER MES",
+        "BONIFICACION VACACIONAL", "PESCADITO-15", "COMERCIO", "CONSOL-15",
+        "MIPYME-15", "60/15", "MORAZANITO-15", "CREDIFEC-15", "SALUD"
+      ],
+      "datasets": [
+        {
+          "label": "Porcentaje",
+          "data": [
+            53.3070, 10.2665, 8.8351, 6.1204,
+            4.7384, 4.3435, 3.9487, 3.8993,
+            3.1589, 0.7897, 0.4442, 0.0987, 0.0494
+          ]
+        }
+      ]
+    }
+  ]
+}
